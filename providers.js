@@ -1,4 +1,4 @@
-// 5C Dashboard v1.41.0 · 2026-11-30 · Five Crafts s.r.o.
+// 5C Dashboard v1.41.1 · 2026-11-30 · Five Crafts s.r.o.
 'use strict';
 
 // ════════════════════════════════════════════════════════════════
@@ -828,7 +828,9 @@ const MsProvider = (() => {
       values.slice(1).forEach((r, n) => {
         const reviewId = g(r, 'reviewid');
         if (!reviewId) return;
-        if (g(r, 'status').toLowerCase() !== 'pending') return;
+        const stRaw = g(r, 'status');
+        const STC = { pending:'Pending', approved:'Approved', rejected:'Rejected', applied:'Applied', error:'Error', duplicate:'Duplicate' };
+        const status = STC[stRaw.toLowerCase()] || stRaw || 'Pending';
         let conf = parseFloat(g(r, 'confidence'));
         if (isNaN(conf)) conf = 0;
         if (conf > 1) conf = conf / 100;
@@ -839,7 +841,8 @@ const MsProvider = (() => {
           wb, row: startRow + 1 + n, reviewId,
           dateAdded: g(r, 'dateadded'), msgId: g(r, 'messageid'), channel: g(r, 'channel'), sender: g(r, 'sender'),
           action: g(r, 'action'), confidence: conf, signals: g(r, 'signaltypes'), reasoning: g(r, 'reasoning'),
-          entityType: g(r, 'entitytype'), fieldsRaw: raw, fields, status: 'Pending',
+          entityType: g(r, 'entitytype'), fieldsRaw: raw, fields, status,
+          appliedDate: g(r, 'applieddate'), appliedBy: g(r, 'appliedby'),
           _meta: {
             startCol: idxToCol(startCol), endCol: idxToCol(startCol + values[0].length - 1),
             idIdx: I.reviewid, statusIdx: I.status, statusCol: idxToCol(startCol + I.status),
@@ -851,8 +854,10 @@ const MsProvider = (() => {
 
     // Writes ONLY the Status cell of one Pending_Review row.
     // Safety: re-reads the row first and refuses if the Review ID moved or the row is no longer Pending.
-    async patchPendingStatus(item, newStatus) {
-      if (newStatus !== 'Approved' && newStatus !== 'Rejected') return { ok: false, reason: 'Invalid status' };
+    async patchPendingStatus(item, newStatus, from = 'Pending') {
+      const ok = (from === 'Pending' && (newStatus === 'Approved' || newStatus === 'Rejected')) ||
+                 ((from === 'Approved' || from === 'Rejected') && newStatus === 'Pending');
+      if (!ok) return { ok: false, reason: 'Invalid status change' };
       const drive = item.wb === 'hr' ? HR_CFG.driveId : activeCfg.driveId;
       const file  = item.wb === 'hr' ? HR_CFG.fileId  : activeCfg.fileId;
       const base  = `/drives/${drive}/items/${file}/workbook/worksheets/Pending_Review`;
@@ -863,7 +868,7 @@ const MsProvider = (() => {
         const curId = String(rv[mt.idIdx] ?? '').trim();
         const curSt = String(rv[mt.statusIdx] ?? '').trim();
         if (curId !== item.reviewId) return { ok: false, reason: 'Row changed in Excel — reload the tab' };
-        if (curSt.toLowerCase() !== 'pending') return { ok: false, stale: true, status: curSt, reason: `Already ${curSt || 'processed'}` };
+        if (curSt.toLowerCase() !== from.toLowerCase()) return { ok: false, stale: true, status: curSt, reason: `Already ${curSt || 'processed'}` };
         await api('PATCH', `${base}/range(address='${mt.statusCol}${row}')`, { values: [[newStatus]] });
         return { ok: true };
       } catch (e) {
