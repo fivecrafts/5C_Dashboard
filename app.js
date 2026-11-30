@@ -1,4 +1,4 @@
-// 5C Dashboard v1.41.0 · 2026-11-30 · Five Crafts s.r.o.
+// 5C Dashboard v1.41.1 · 2026-11-30 · Five Crafts s.r.o.
 'use strict';
 
 // ════════════════════════════════════════════════════════════════
