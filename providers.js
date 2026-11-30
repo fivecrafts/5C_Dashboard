@@ -1,4 +1,4 @@
-// 5C Dashboard v1.40.27 · 2026-10-09 · Five Crafts s.r.o.
+// 5C Dashboard v1.41.0 · 2026-11-30 · Five Crafts s.r.o.
 'use strict';
 
 // ════════════════════════════════════════════════════════════════
@@ -792,6 +792,83 @@ const MsProvider = (() => {
     // Archive a Task — col O = Archived
     async archiveTask(row) {
       return this.patchRange(CFG.microsoft.sheets.tasks, `O${row._row}`, [['Y']]);
+    },
+
+    // ── Pending_Review (sheet exists in BOTH workbooks) ───────────────
+    // The Azure runbook proposes low-confidence actions here. The dashboard ONLY
+    // flips the Status cell (Approved / Rejected); the runbook applies Approved
+    // rows to the production sheets (ID generation, dedup, LOG audit).
+    // wb: 'bd' (5C_Pipeline.xlsx) | 'hr' (HR_Candidates.xlsx)
+    async loadPendingReview(wb) {
+      const drive = wb === 'hr' ? HR_CFG.driveId : activeCfg.driveId;
+      const file  = wb === 'hr' ? HR_CFG.fileId  : activeCfg.fileId;
+      let j;
+      try {
+        j = await api('GET', `/drives/${drive}/items/${file}/workbook/worksheets/Pending_Review/usedRange?$select=values,address`);
+      } catch (e) {
+        console.warn(`Pending_Review (${wb}):`, e.message);
+        return { ok: false, items: [] };
+      }
+      const values = j.values || [];
+      if (values.length < 2) return { ok: true, items: [] };
+      // address looks like "Pending_Review!A1:N120" — derive real first row / first column
+      const m = String(j.address || '').match(/!\$?([A-Z]+)\$?(\d+)/);
+      const colToIdx = s => s.split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const idxToCol = n => { let s = ''; n++; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+      const startCol = m ? colToIdx(m[1]) : 0;
+      const startRow = m ? parseInt(m[2], 10) : 1;
+      const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const hdr = values[0].map(norm);
+      const FALLBACK = { reviewid:0, dateadded:1, messageid:2, channel:3, sender:4, action:5, confidence:6,
+                         signaltypes:7, reasoning:8, entitytype:9, fieldsjson:10, status:11, applieddate:12, appliedby:13 };
+      const I = {};
+      Object.keys(FALLBACK).forEach(k => { const i = hdr.indexOf(k); I[k] = i >= 0 ? i : FALLBACK[k]; });
+      const g = (r, k) => String(r[I[k]] ?? '').trim();
+      const items = [];
+      values.slice(1).forEach((r, n) => {
+        const reviewId = g(r, 'reviewid');
+        if (!reviewId) return;
+        if (g(r, 'status').toLowerCase() !== 'pending') return;
+        let conf = parseFloat(g(r, 'confidence'));
+        if (isNaN(conf)) conf = 0;
+        if (conf > 1) conf = conf / 100;
+        const raw = g(r, 'fieldsjson');
+        let fields = null;
+        try { fields = raw ? JSON.parse(raw) : null; } catch (e) { fields = null; }
+        items.push({
+          wb, row: startRow + 1 + n, reviewId,
+          dateAdded: g(r, 'dateadded'), msgId: g(r, 'messageid'), channel: g(r, 'channel'), sender: g(r, 'sender'),
+          action: g(r, 'action'), confidence: conf, signals: g(r, 'signaltypes'), reasoning: g(r, 'reasoning'),
+          entityType: g(r, 'entitytype'), fieldsRaw: raw, fields, status: 'Pending',
+          _meta: {
+            startCol: idxToCol(startCol), endCol: idxToCol(startCol + values[0].length - 1),
+            idIdx: I.reviewid, statusIdx: I.status, statusCol: idxToCol(startCol + I.status),
+          },
+        });
+      });
+      return { ok: true, items };
+    },
+
+    // Writes ONLY the Status cell of one Pending_Review row.
+    // Safety: re-reads the row first and refuses if the Review ID moved or the row is no longer Pending.
+    async patchPendingStatus(item, newStatus) {
+      if (newStatus !== 'Approved' && newStatus !== 'Rejected') return { ok: false, reason: 'Invalid status' };
+      const drive = item.wb === 'hr' ? HR_CFG.driveId : activeCfg.driveId;
+      const file  = item.wb === 'hr' ? HR_CFG.fileId  : activeCfg.fileId;
+      const base  = `/drives/${drive}/items/${file}/workbook/worksheets/Pending_Review`;
+      const mt = item._meta, row = item.row;
+      try {
+        const cur = await api('GET', `${base}/range(address='${mt.startCol}${row}:${mt.endCol}${row}')?$select=values`);
+        const rv = (cur.values && cur.values[0]) || [];
+        const curId = String(rv[mt.idIdx] ?? '').trim();
+        const curSt = String(rv[mt.statusIdx] ?? '').trim();
+        if (curId !== item.reviewId) return { ok: false, reason: 'Row changed in Excel — reload the tab' };
+        if (curSt.toLowerCase() !== 'pending') return { ok: false, stale: true, status: curSt, reason: `Already ${curSt || 'processed'}` };
+        await api('PATCH', `${base}/range(address='${mt.statusCol}${row}')`, { values: [[newStatus]] });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, reason: e.message };
+      }
     },
 
     // ── MessageLinks sheet — Teams messages bridge ─────────────────
