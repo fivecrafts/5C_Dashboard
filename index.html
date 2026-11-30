@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 5C Dashboard v1.40.23 · 2026-08-06 · Five Crafts s.r.o. -->
+<!-- 5C Dashboard v1.41.0 · 2026-11-30 · Five Crafts s.r.o. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -372,12 +372,13 @@ table.ds-table tr.sel td{background:#eff6ff;}
       <div class="ni" onclick="UI.nav('tasks',this)"><span class="ic">✅</span><span> Tasks</span><span class="pl" id="pl-tasks">—</span></div>
       <div class="ni" onclick="UI.nav('events',this)"><span class="ic">📅</span><span> Events</span><span class="pl" id="pl-events">—</span></div>
       <div class="ni" onclick="UI.nav('contacts',this)"><span class="ic">👥</span><span> Contacts</span><span class="pl" id="pl-contacts">—</span></div>
+      <div class="ni" onclick="UI.nav('pending',this)"><span class="ic">📥</span><span> Pending Review</span><span class="pl" id="pl-pending">—</span></div>
       <div class="sbg">HR</div>
       <div class="ni" onclick="UI.nav('hr',this)"><span class="ic">👤</span><span> HR Pool</span><span class="pl" id="pl-hr">—</span></div>
       <div class="ni" onclick="UI.nav('sourcing',this)"><span class="ic">🔍</span><span> Sourcing</span><span class="pl" id="pl-sourcing">—</span></div>
 
     </nav>
-    <div class="sb-ft">Source: <b>5C_Pipeline.xlsx</b><br>Provider: <b id="sb-pvdr-lbl">—</b><br>Loaded: <b id="sb-loaded">—</b><br><span style="opacity:.55;font-size:.6rem;letter-spacing:.3px"><b id="dash-ver">v1.40.23</b> &nbsp;·&nbsp; <span id="dash-verdate">2026-08-08</span></span></div>
+    <div class="sb-ft">Source: <b>5C_Pipeline.xlsx</b><br>Provider: <b id="sb-pvdr-lbl">—</b><br>Loaded: <b id="sb-loaded">—</b><br><span style="opacity:.55;font-size:.6rem;letter-spacing:.3px"><b id="dash-ver">v1.41.0</b> &nbsp;·&nbsp; <span id="dash-verdate">2026-11-30</span></span></div>
     <button class="signout-btn" onclick="UI.signOut()">↩ Sign out</button>
   </div>
 
@@ -417,6 +418,7 @@ table.ds-table tr.sel td{background:#eff6ff;}
   <div class="page" id="page-events"><div id="events-out"></div></div>
       <div class="page" id="page-hr"><div id="hr-out"></div></div>
       <div class="page" id="page-sourcing"><div id="sourcing-out"></div></div>
+      <div class="page" id="page-pending"><div id="pending-out"></div></div>
       <div class="page" id="page-companies"><div id="companies-out"><div class="loading"><div class="spinner"></div><span>Loading…</span></div></div></div>
       <div class="page active" id="page-owners"><div id="owners-out"><div class="loading"><div class="spinner"></div><span>Loading…</span></div></div></div>
     </div>
@@ -470,21 +472,22 @@ table.ds-table tr.sel td{background:#eff6ff;}
      SCRIPT LOAD ORDER — do not change
      Each file depends on the ones above it
      ════════════════════════════════════════════════════════════ -->
-<script src="config.js?v=1.40.29"></script>
-<script src="state.js?v=1.40.29"></script>
-<script src="helpers.js?v=1.40.29"></script>
-<script src="providers.js?v=1.40.29"></script>
-<script src="app.js?v=1.40.29"></script>
-<script src="pages/mydashboard.js?v=1.40.29"></script>
-<script src="pages/dashboard.js?v=1.40.29"></script>
-<script src="pages/pipeline.js?v=1.40.29"></script>
-<script src="pages/contacts.js?v=1.40.29"></script>
-<script src="pages/tasks.js?v=1.40.29"></script>
-<script src="pages/events.js?v=1.40.29"></script>
-<script src="pages/hr.js?v=1.40.29"></script>
-<script src="pages/sourcing.js?v=1.40.29"></script>
-<script src="pages/companies.js?v=1.40.29"></script>
-<script src="pages/owners.js?v=1.40.29"></script>
+<script src="config.js?v=1.41.0"></script>
+<script src="state.js?v=1.41.0"></script>
+<script src="helpers.js?v=1.41.0"></script>
+<script src="providers.js?v=1.41.0"></script>
+<script src="app.js?v=1.41.0"></script>
+<script src="pages/mydashboard.js?v=1.41.0"></script>
+<script src="pages/dashboard.js?v=1.41.0"></script>
+<script src="pages/pipeline.js?v=1.41.0"></script>
+<script src="pages/contacts.js?v=1.41.0"></script>
+<script src="pages/tasks.js?v=1.41.0"></script>
+<script src="pages/events.js?v=1.41.0"></script>
+<script src="pages/hr.js?v=1.41.0"></script>
+<script src="pages/sourcing.js?v=1.41.0"></script>
+<script src="pages/pending.js?v=1.41.0"></script>
+<script src="pages/companies.js?v=1.41.0"></script>
+<script src="pages/owners.js?v=1.41.0"></script>
 
   <!-- Global Search overlay -->
   <div class="gsearch-overlay" id="gsearch-overlay" onclick="if(event.target===this)closeGSearch()">
