@@ -1,4 +1,4 @@
-// 5C Dashboard v1.40.18 · 2026-08-07 · Five Crafts s.r.o.
+// 5C Dashboard v1.41.0 · 2026-11-30 · Five Crafts s.r.o.
 'use strict';
 
 // ════════════════════════════════════════════════════════════════
@@ -72,6 +72,9 @@ const App = {
         }).catch(e => console.warn('Pool load failed:', e.message));
       }, 1500);
 
+      // Pending Review badge — silent background load (runbook proposals awaiting approval)
+      setTimeout(() => { if (typeof loadPendingReview === 'function') loadPendingReview(); }, 2500);
+
       // Preload static owner photos as fallbacks (from repo images/)
       const STATIC_PHOTOS = {
         'Viktor Gřešek':  'images/viktor_gresek.jpg',
@@ -129,6 +132,7 @@ const App = {
       else if (id === 'events')      { if(typeof renderEvents==='function') renderEvents(); }
       else if (id === 'hr')          { if(typeof renderHR==='function') renderHR(); }
       else if (id === 'sourcing')  { if(typeof renderSourcing==='function') renderSourcing(); }
+      else if (id === 'pending')   { if(typeof renderPending==='function') renderPending(); }
       else if (id === 'owners')      renderOwners();
       else if (id === 'companies')   renderCompanies('', '');
     } else {
@@ -250,8 +254,8 @@ const UI = {
     document.querySelectorAll('.ni').forEach(n => n.classList.remove('active'));
     $('page-' + id).classList.add('active');
     if (el) el.classList.add('active');
-    const titles = { mydashboard:'My Dashboard', dashboard:'Overview', pipeline:'All Opportunities', contacts:'Contacts', tasks:'Tasks', owners:'5C Dashboard', events:'Events 📅', hr:'HR Pool', companies:'Companies', events:'Events' };
-    const subs   = { mydashboard:'Your companies · opportunities · tasks', dashboard:'Five Crafts BD · all data', pipeline:'Edit status · confirm to write back', contacts:'Contact database', tasks:'Tasks & follow-ups', owners:'Team overview · Opportunities · Companies', companies:'Company profiles' };
+    const titles = { mydashboard:'My Dashboard', dashboard:'Overview', pipeline:'All Opportunities', contacts:'Contacts', tasks:'Tasks', owners:'5C Dashboard', events:'Events 📅', hr:'HR Pool', companies:'Companies', events:'Events', pending:'Pending Review' };
+    const subs   = { mydashboard:'Your companies · opportunities · tasks', dashboard:'Five Crafts BD · all data', pipeline:'Edit status · confirm to write back', contacts:'Contact database', tasks:'Tasks & follow-ups', owners:'Team overview · Opportunities · Companies', companies:'Company profiles', pending:'Teams → Claude proposals · approve or reject' };
     $('tb-t').textContent = titles[id] || id;
     $('tb-s').textContent = subs[id]   || '';
     const nb = $('topbar-new-btn');
@@ -267,6 +271,7 @@ const UI = {
       else if (id === 'events')      { if(typeof renderEvents==='function') renderEvents(); }
       else if (id === 'hr')          { if(typeof renderHR==='function') renderHR(); }
       else if (id === 'sourcing')  { if(typeof renderSourcing==='function') renderSourcing(); }
+      else if (id === 'pending')   { if(typeof renderPending==='function') renderPending(); }
     else if (id === 'owners')      renderOwners();
     else if (id === 'companies')   renderCompanies('', '');
   },
